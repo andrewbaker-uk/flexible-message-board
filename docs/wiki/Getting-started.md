@@ -55,6 +55,8 @@ docker run -d --name fmb -p 1337:1337 -e ADMIN_PASSWORD='choose-a-password' -v f
 
 If the download is refused, the package is private. Its owner can make it public in the package's settings on GitHub.
 
+For a setup without a copy of the code, with HTTPS and backups, see [Docker Compose](Docker-Compose.md).
+
 ## Run without Docker
 
 ```bash

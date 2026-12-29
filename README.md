@@ -31,6 +31,7 @@ Without Docker, install Node.js 22 or later, then run `npm ci` and `npm start`.
 ## Documentation
 
 - [Getting started](docs/wiki/Getting-started.md)
+- [Docker Compose](docs/wiki/Docker-Compose.md)
 - [Organiser guide](docs/wiki/Organiser-guide.md)
 - [Attendee guide](docs/wiki/Attendee-guide.md)
 - [Plugins](docs/wiki/Plugins.md)

@@ -1,5 +1,6 @@
 - [Home](Home.md)
 - [Getting started](Getting-started.md)
+- [Docker Compose](Docker-Compose.md)
 - [Organiser guide](Organiser-guide.md)
 - [Attendee guide](Attendee-guide.md)
 - [Plugins](Plugins.md)
