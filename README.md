@@ -1,45 +1,52 @@
-# Node FMB
-#### A replacement for Flexible Message Board
-___
+# Flexible message board
 
-### Prerequisites
-Install NPM and run the following commands in the Node FMB folder:
+A message board for a projector or TV at a LAN party. Organisers run it from a web browser, and attendees join in from their phones.
 
-	npm install
+![A screen showing a leaderboard, countdown, shoutout and QR code](docs/wiki/images/screen.jpg)
 
-Ensure that `messages.js` and `settings.js` exist as empty JSON files in one of the following locations:
-* `./configuration/`
-* `C:\ProgramData\fmb\`
-* `/etc/fmb/`
+## Features
 
-___
+- **Slides** with a visual editor, templates, pictures and scheduling
+- **Event tools:** announcements, countdowns, timetable and QR code
+- **Games:** tournament bracket, leaderboard, server status and a board for finding players
+- **Crowd:** shoutouts, video requests, polls, photo wall and prize draw
+- **Steam group:** who's online and what they're playing
+- **Integrations:** Discord, start.gg, Challonge, Twitch, calendar feeds and home automation
+- **Plugins:** turn each feature on or off
+- **Multiple screens**, each able to show its own content
+- **Five themes**, with your own colour and background
 
-### Usage
-* Run by using the command `npm start`.
-* Go to `/` to view the output of FMB.
-* Go to `/control` to control the output.
+## Quick start
 
-Default port is `1337`.
-Default admin password is `123`.
+```bash
+ADMIN_PASSWORD='choose-a-password' docker compose up -d --build
+```
 
-___
+To use the published image instead of building, run `docker compose pull`, then leave out `--build`.
 
-#### Priority
-* 1 - Override - Display Immediately
-* 2 - Next - Appear after current slides
-* 3 - Add - Add to slide loop
+Open `http://localhost:1337/` for the screen and `http://localhost:1337/control` to run it.
 
-### Other
+Without Docker, install Node.js 22 or later, then run `npm ci` and `npm start`.
 
-#### Known Issues
-* Directly accessing admin areas via URI currently not protected
-* Form submissions require more extensive validation (server and client)
+## Documentation
 
-#### Desired Features
-* Status page to monitor screen connections & status. Ability to refresh individual screens.
+- [Getting started](docs/wiki/Getting-started.md)
+- [Organiser guide](docs/wiki/Organiser-guide.md)
+- [Attendee guide](docs/wiki/Attendee-guide.md)
+- [Plugins](docs/wiki/Plugins.md)
+- [Configuration](docs/wiki/Configuration.md)
+- [Backup and upgrading](docs/wiki/Backup-and-upgrading.md)
+- [Troubleshooting](docs/wiki/Troubleshooting.md)
+- [Security](docs/wiki/Security.md)
+- [Developer guide](docs/wiki/Developer-guide.md)
 
-#### Sounds
-* [204424 jaraxe alarm 3][jaraxe alarm 3]
+To publish these pages to the GitHub wiki, run `scripts/publish-wiki.sh`.
 
+> **Important:** the board is for a trusted local network. Read [Security](docs/wiki/Security.md) before you expose it further.
 
-[jaraxe alarm 3]: https://freesound.org/people/JarAxe/sounds/204424/
+## Licence and credits
+
+- The project is under the [MIT licence](LICENSE.md), as is the slide editor, [Jodit](https://xdsoft.net/jodit/).
+- Alarm sound: [204424 jaraxe alarm 3](https://freesound.org/people/JarAxe/sounds/204424/).
+- The bundled background pictures show games that belong to their publishers.
+- Originally by WestLAN, as a replacement for Flexible Message Board.

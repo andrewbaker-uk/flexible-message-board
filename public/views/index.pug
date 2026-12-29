@@ -3,71 +3,92 @@ div.container-fluid
 	div.row
 		div.col-md-12
 			if adminPermission
-				div.panel.panel-default
-					div.panel-heading
-						h3.panel-title Environment
-					div.panel-body
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Environment
+					div.card-body
 						div.alert.alert-danger
-							| Changing these settings will require a restart of the application to take effect.
-						form.form-horizontal(action='/environment', method='POST')
-							div.form-group
-								label.control-label.col-sm-2(for='port') Port
+							| Changing these settings requires a restart. The PORT environment variable (set in the Docker image) overrides the port.
+						form(action='/environment', method='POST')
+							div.row.mb-3
+								label.col-form-label.col-sm-2(for='port') Port
 								div.col-sm-10
 									input.form-control(type='text', name='port', value=settings.port)
-							button.btn.btn-default.submitBtn(type='submit') Save
-				div.panel.panel-default
-					div.panel-heading
-						h3.panel-title Display
-					div.panel-body
-						form.form-horizontal(action='/display', method='POST')
-							div.form-group
-								label.control-label.col-sm-2(for='resolutionX') Resolution X
+							button.btn.btn-outline-dark.submitBtn(type='submit') Save
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Theme
+					div.card-body
+						form(action='/theme', method='POST')
+							div.mb-2
+								label.form-label(for='theme') Look
+								select#theme.form-select(name='name')
+									each label, key in themes
+										option(value=key, selected=settings.theme.name === key)= label
+							div.form-check.mb-1
+								label.form-check-label
+									input.form-check-input(type='checkbox', name='useAccent', value='1', checked=Boolean(settings.theme.accent))
+									| Use my own accent colour (not used by Classic)
+							input.form-control.form-control-color.mb-2(type='color', name='accent', value=settings.theme.accent || '#00e5ff', aria-label='Accent colour')
+							div.mb-2
+								label.form-label(for='background') Background picture
+								select#background.form-select(name='background')
+									option(value='') The theme's own background
+									each file in backgrounds
+										option(value=file, selected=settings.theme.background === file)= file.split('/').pop()
+							button.btn.btn-outline-dark(type='submit') Apply to all screens
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Display
+					div.card-body
+						form(action='/display', method='POST')
+							div.row.mb-3
+								label.col-form-label.col-sm-2(for='resolutionX') Resolution X
 								div.col-sm-10
 									input.form-control(type='text', name='resolutionX', value=settings.resolution.x)
-							div.form-group
-								label.control-label.col-sm-2(for='resolutionY') Resolution Y
+							div.row.mb-3
+								label.col-form-label.col-sm-2(for='resolutionY') Resolution Y
 								div.col-sm-10
 									input.form-control(type='text', name='resolutionY', value=settings.resolution.y)
-							button.btn.btn-default.submitBtn(type='submit') Save
-				div.panel.panel-default
-					div.panel-heading
-						h3.panel-title Notification Sound
-					div.panel-body
+							button.btn.btn-outline-dark.submitBtn(type='submit') Save
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Notification Sound
+					div.card-body
 						div.alert.alert-info
 							| Changing the active sound will not take place until the screen is refreshed.
 							br/
 							| If you have added a new sound to the folder, you will need to restart the application to see it here.
 						form(action='/sound', method='POST')
-							div.radio
-								each sound in settings.availableSounds
-									label
-										input(type='radio', name='sound' value=sound, checked=(settings.sound === sound))
+							each sound in settings.availableSounds
+								div.form-check.mb-2
+									label.form-check-label
+										input.form-check-input(type='radio', name='sound' value=sound, checked=(settings.sound === sound))
 										| #{sound}&nbsp;&nbsp;
+									if sound !== 'nosound'
 										audio(data-name=sound, src='/sounds/' + sound)
-										if sound !== 'nosound'
-											button.btn.btn-default.btn-xs.playSound(type='button', data-play=sound)
-												span.glyphicon.glyphicon-play(aria-hidden='true')
-												| &nbsp;Play
-									br/
-							button.btn.btn-default.submitBtn(type='submit') Save
-				div.panel.panel-default
-					div.panel-heading
-						h3.panel-title Password Change
-					div.panel-body
-						form.form-horizontal(action='/control/admin/update', method='POST')
-							div.form-group
-								label.control-label.col-sm-2(for='passwordOld') Old
+										button.btn.btn-outline-dark.btn-sm.playSound(type='button', data-play=sound)
+											span(aria-hidden='true') &#9654;
+											| &nbsp;Play
+							button.btn.btn-outline-dark.submitBtn(type='submit') Save
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Password Change
+					div.card-body
+						form(action='/control/admin/update', method='POST')
+							div.row.mb-3
+								label.col-form-label.col-sm-2(for='passwordOld') Old
 								div.col-sm-10
 									input.form-control(type='password', name='passwordOld')
-							div.form-group
-								label.control-label.col-sm-2(for='password') New
+							div.row.mb-3
+								label.col-form-label.col-sm-2(for='password') New
 								div.col-sm-10
 									input.form-control(type='password', name='password')
-							div.form-group
-								label.control-label.col-sm-2(for='passwordConfirm') Confirm
+							div.row.mb-3
+								label.col-form-label.col-sm-2(for='passwordConfirm') Confirm
 								div.col-sm-10
 									input.form-control(type='password', name='passwordConfirm')
-							button.btn.btn-default.submitBtn(type='submit') Update
+							button.btn.btn-outline-dark.submitBtn(type='submit') Update
 include footer.pug
 script.
 	$('.playSound').click(function(e) {

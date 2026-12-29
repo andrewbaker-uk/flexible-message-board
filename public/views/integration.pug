@@ -1,0 +1,33 @@
+include header.pug
+include mixins.pug
+div.container-fluid
+	if !adminPermission
+		p Admin permission needed.
+	else
+		+card(integration.title)
+			p= integration.intro
+			if fields.length
+				form(action='/' + integration.name + '/settings', method='POST')
+					each field in fields
+						div.mb-2
+							label.form-label.w-100= field.label
+								input.form-control(type=field.secret ? 'password' : 'text', name=field.key, value=field.value, autocomplete='off', placeholder=field.secret && field.saved ? 'Saved. Leave empty to keep it.' : field.placeholder)
+							if field.secret && field.saved
+								div.form-check
+									label.form-check-label
+										input.form-check-input(type='checkbox', name='clear-' + field.key, value='1')
+										| Remove the saved value
+					button.btn.btn-outline-dark(type='submit') Save
+			if state.error
+				div.alert.alert-danger.mt-3= state.error
+			if state.updated && integration.hasRun
+				p.mt-2 Last checked 
+					time(data-time=state.updated)
+			each line in lines
+				div= line
+			div.mt-2
+				each action in actions
+					+action('/' + integration.name + '/' + action.id, action.label, {})
+				each view in views
+					+action('/rotation/view', 'Add to slide rotation', { view: view })
+include footer.pug

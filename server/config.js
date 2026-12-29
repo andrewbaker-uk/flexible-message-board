@@ -1,141 +1,79 @@
-function isDir(dir) {
-	try {
-		var statResult = require('fs').lstatSync(dir);
+const fs = require('node:fs');
+const path = require('node:path');
+const { hashPassword } = require('./passwords');
 
-		if (statResult.isDirectory()) {
-			return true;
+const soundDir = path.join(__dirname, '../public/sounds');
+
+// CONFIG_DIR wins; otherwise the legacy locations are searched as before.
+function findConfigDir() {
+	if (process.env.CONFIG_DIR) {
+		return process.env.CONFIG_DIR;
+	}
+
+	const candidates = ['/etc/fmb', 'c:/programdata/fmb', path.join(__dirname, 'configuration')];
+
+	return candidates.find((dir) => fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory()) ?? '.';
+}
+
+function createConfig(dir = findConfigDir()) {
+	const filePath = (name) => path.join(dir, name);
+
+	function readJson(name, fallback) {
+		try {
+			return JSON.parse(fs.readFileSync(filePath(name), 'utf8'));
+		} catch (err) {
+			if (err.code === 'ENOENT') {
+				return fallback;
+			}
+			// Never carry on with defaults over a damaged file: the next save would overwrite it.
+			throw new Error(`Could not read ${filePath(name)}: ${err.message}`);
 		}
-	} catch (e) {}
-
-	return false;
-}
-
-// Short function for now, but makes it easy to relocate configuration
-// and have multiple sources
-function getFilePath(filename) {
-	var configdir = '.';
-
-	if (isDir(__dirname + '/configuration/')) {
-		configdir = __dirname + '/configuration/';
 	}
 
-	if (isDir('c:/programdata/fmb/')) {
-		configdir = 'c:/programdata/fmb/';
+	// Write to a temporary file and rename, so a crash can't leave a half-written file.
+	function writeJson(name, content) {
+		const target = filePath(name);
+		fs.mkdirSync(dir, { recursive: true });
+		fs.writeFileSync(`${target}.tmp`, JSON.stringify(content, null, 4));
+		fs.renameSync(`${target}.tmp`, target);
 	}
 
-	if (isDir('/etc/fmb/')) {
-		configdir = '/etc/fmb/';
-	}
-
-	return configdir + filename;
-}
-
-function readJsonFile(filename) {
-	var filepath = getFilePath(filename);
-
-	console.log('Reading: ', filepath);
-
-	var config = require('fs').readFileSync(filepath);
-	return JSON.parse(config);
-}
-
-function writeJsonFile(filename, content) {
-	var filepath = getFilePath(filename);
-
-	console.log('Writing: ', filepath);
-	require('fs').writeFile(filepath, JSON.stringify(content, null, 4), function(err, result) {
-    if(err) console.log('error', err);
-  });
-}
-
-function readSettingsFromFile() {
-	var settings = readJsonFile('settings.json');
-
-	if (settings.port === undefined) {
-		settings.port = 1337;
-	}
-
-	if (settings.expiryCheckInterval === undefined) {
-		settings.expiryCheckInterval = 5;
-	}
-
-	if (settings.adminPassword === undefined) {
-		// Defaults to '123'
-		settings.adminPassword = '68ebdac997a3165f8b442fb6eb52e5d35542cf48855a53e6cf765689c87157b265e9aea579717b4eea332823b044b933cf9e74f227c82544a11439a583b4425d';
-		settings.salt = 'cbfbc0722e6b6539';
-	}
-
-	if (settings.slideExpire === undefined) {
-		settings.slideExpire = 0;
-	}
-
-	if (settings.slideDisplay === undefined) {
-		settings.slideDisplay = 15;
-	}
-
-	if (settings.layout === undefined) {
-		settings.layout = 'fullscreen';
-	}
-
-	if (settings.sound === undefined) {
-		settings.sound = '204424__jaraxe__alarm-3.wav';
-	}
-
-	if (settings.resolution === undefined) {
-		settings.resolution = {
-			x: 1920,
-			y: 1080
+	function readSettings() {
+		const stored = readJson('settings.json', {});
+		const settings = {
+			port: 1337,
+			expiryCheckInterval: 5,
+			slideExpire: 0,
+			slideDisplay: 15,
+			layout: 'fullscreen',
+			sound: '204424__jaraxe__alarm-3.wav',
+			resolution: { x: 1920, y: 1080 },
+			theme: { name: 'classic', accent: '', background: '' },
+			...stored
 		};
+
+		if (settings.adminPassword === undefined) {
+			settings.adminPassword = hashPassword(process.env.ADMIN_PASSWORD || '123');
+			delete settings.salt;
+			writeJson('settings.json', settings);
+		}
+
+		settings.availableSounds = [...fs.readdirSync(soundDir), 'nosound'];
+
+		return settings;
 	}
 
-	settings.availableSounds = getAllSoundFiles();
-
-	return settings;
+	return {
+		dir,
+		readSettings,
+		saveSettings({ availableSounds, ...settings }) {
+			writeJson('settings.json', settings);
+		},
+		readData: () => readJson('data.json', {}),
+		saveData: (data) => writeJson('data.json', data),
+		readMessages: () => readJson('messages.json', []),
+		saveMessages: (messages) => writeJson('messages.json', messages)
+	};
 }
 
-function saveSettingsToFile(settings) {
-	writeJsonFile('settings.json', settings);
-}
-
-function reloadMessagesFromFile(screen) {
-	try {
-		var messages = readJsonFile('messages.json');
-
-		console.log('Loaded messages are: \n', messages);
-
-		messages.forEach(screen.addMessage);
-		screen.checkTimer();
-	} catch (err) {
-		console.log('Could not load default messages', err);
-	}
-}
-
-function saveMessagesToFile(messages) {
-	writeJsonFile('messages.json', messages);
-}
-
-function getAllSoundFiles() {
-	var dir = __dirname + '/../public/sounds/';
-	var sounds = [];
-
-	require('fs').readdir(dir, function(err, files) {
-		if (err) throw err;
-
-		files.forEach(function(file) {
-			sounds.push(file);
-		});
-	});
-
-	sounds.push("nosound");
-
-	return sounds;
-}
-
-module.exports = {
-	getFilePath: getFilePath,
-	readJsonFile: readJsonFile,
-	readSettingsFromFile: readSettingsFromFile,
-	reloadMessagesFromFile: reloadMessagesFromFile,
-	saveMessagesToFile: saveMessagesToFile,
-	saveSettingsToFile: saveSettingsToFile
-}
+module.exports = { createConfig };

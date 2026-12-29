@@ -1,11 +1,16 @@
 {
 	"name": "node-flexible-message-board",
-	"version": "2.0.0",
+	"version": "3.0.0",
 	"description": "A flexible message board for use on projectors and other displays",
-	"main": "app.js",
+	"main": "server/app.js",
+	"private": true,
+	"engines": {
+		"node": ">=22"
+	},
 	"scripts": {
 		"start": "node server/app.js",
-		"test": "echo \"Error: no test specified\" && exit 1"
+		"dev": "node --watch server/app.js",
+		"test": "node --test"
 	},
 	"repository": {
 		"type": "git",
@@ -29,16 +34,21 @@
 	},
 	"homepage": "https://github.com/westlan-uk/flexible-message-board#readme",
 	"dependencies": {
-		"body-parser": "^1.15.2",
-		"cookie-parser": "^1.4.3",
-		"express": "^4.14.0",
-		"express-session": "^1.14.2",
-		"fs": "0.0.1-security",
-		"http": "0.0.0",
-		"path": "^0.12.7",
-		"pug": "^2.0.0-beta6",
-		"serve-index": "^1.8.0",
-		"socket.io": "^1.7.2",
-		"uuid": "^3.0.1"
+		"@fontsource/orbitron": "^6.0.0",
+		"@fontsource/press-start-2p": "^6.0.0",
+		"@fontsource/rajdhani": "^6.0.0",
+		"@fontsource/vt323": "^6.0.1",
+		"bootstrap": "^5.3.9",
+		"express": "^5.3.0",
+		"express-session": "^1.19.0",
+		"jodit": "^4.22.5",
+		"jquery": "^3.8.0",
+		"multer": "^2.5.0",
+		"pug": "^3.0.4",
+		"qrcode": "^1.5.4",
+		"socket.io": "^4.8.4"
+	},
+	"devDependencies": {
+		"socket.io-client": "^4.8.4"
 	}
 }

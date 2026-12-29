@@ -1,0 +1,13 @@
+include header.pug
+div.container-fluid
+	h2.h4 Join in
+	div.list-group.mb-3
+		if enabled('shoutout')
+			a.list-group-item.list-group-item-action(href='/control/shoutout') Send a shoutout
+		if enabled('youtube')
+			a.list-group-item.list-group-item-action(href='/control/youtube') Suggest or vote for a video
+		if enabled('games')
+			a.list-group-item.list-group-item-action(href='/control/games') Find players
+		if enabled('crowd')
+			a.list-group-item.list-group-item-action(href='/control/crowd') Vote, share a photo or enter the prize draw
+include footer.pug

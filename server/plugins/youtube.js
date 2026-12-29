@@ -1,171 +1,137 @@
-function initialise(s) {
-	console.log('YouTube init');
+const { requireAdmin } = require('../auth');
+const { rateLimit } = require('../limit');
+const { renderPage } = require('../render');
 
-	this.routes(s);
-	this.settings(s);
+const videoId = /^[\w-]{11}$/;
 
-	return 'YouTube';
-}
+function register(ctx, router) {
+	const { screen, settings, io } = ctx;
 
-function routes(s) {
-	console.log('Delaring YouTube Routes');
+	settings.youtube = {
+		moderationEnabled: true,
+		noModerationPriority: 2,
+		moderationQueue: [],
+		...settings.youtube
+	};
+	const youtube = settings.youtube;
 
-	s.app.get('/control/youtube', function(req, res) {
-		res.render('youtube', {
-			screenAvailable: (s.screen !== undefined),
-			adminPermission: (req.session.adminPermission || false),
-			settings: s.settings,
-			pluginsList: s.pluginManager.registered,
-			moderationQueue: s.settings.youtube.moderationQueue
-		});
-	});
+	const takeFromQueue = (id) => {
+		const index = youtube.moderationQueue.findIndex((video) => video.content === id);
 
-	s.app.get('/control/youtube/delete', s.urlencodedParser, function(req, res) {
-		var id = req.query.id;
-		var success = false;
+		if (index === -1) {
+			return false;
+		}
 
-		var message;
-		s.settings.youtube.moderationQueue.forEach(function(video) {
-			if (video.content == id) {
-				message = video;
-			}
-		});
+		youtube.moderationQueue.splice(index, 1);
+		return true;
+	};
 
-		var index = s.settings.youtube.moderationQueue.indexOf(message);
+	// Approved videos waiting their turn. People vote to move them up.
+	const upcoming = () => screen.messages.filter((m) => m.type === 'youtube' && m !== screen.currentMessage);
+	const voters = new WeakMap();
 
-		if (index !== -1) {
-			s.settings.youtube.moderationQueue.splice(index, 1);
-			success = true;
+	router.post('/youtube/vote', (req, res) => {
+		const video = upcoming().find((message) => message.id === req.body.id);
+		const seen = voters.get(video) ?? new Set();
+		const success = Boolean(video) && !seen.has(req.ip);
+
+		if (success) {
+			voters.set(video, seen.add(req.ip));
+			video.votes = (video.votes ?? 0) + 1;
+			screen.reorder(upcoming().sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0)).map((m) => m.id));
 		}
 
 		res.redirect('/control/youtube?success=' + success);
 	});
 
-	s.app.post('/control/admin/youtube', s.urlencodedParser, function(req, res) {
-		var message;
-		var success = false;
+	router.get('/control/youtube', (req, res) => {
+		renderPage(ctx, req, res, 'youtube', { moderationQueue: youtube.moderationQueue, upcoming: upcoming() });
+	});
 
-		s.settings.youtube.moderationQueue.forEach(function(submission) {
-			if (submission.content === req.query.id) {
-				message = submission;
+	router.post('/youtube', rateLimit(), (req, res) => {
+		const content = String(req.body.watch ?? '').trim();
+		const success = videoId.test(content);
+
+		if (success) {
+			console.log('YouTube submitted from ip: ' + req.ip);
+
+			if (youtube.moderationEnabled) {
+				youtube.moderationQueue.push({ content, ip: req.ip });
+				ctx.config.saveSettings(settings);
+			} else {
+				screen.addMessage({ type: 'youtube', content, priority: youtube.noModerationPriority });
 			}
-		});
+		}
 
-		if (message !== undefined) {
-			var index = s.settings.youtube.moderationQueue.indexOf(message);
+		res.redirect('/control/youtube?success=' + success);
+	});
 
-			if (index > -1) {
-				s.settings.youtube.moderationQueue.splice(index, 1);
-				success = true;
-			}
+	router.get('/control/youtube/delete', requireAdmin, (req, res) => {
+		const success = takeFromQueue(req.query.id);
 
-			var ytMessage = {
+		if (success) {
+			ctx.config.saveSettings(settings);
+		}
+
+		res.redirect('/control/youtube?success=' + success);
+	});
+
+	router.post('/control/admin/youtube', requireAdmin, (req, res) => {
+		const success = takeFromQueue(req.query.id);
+
+		if (success) {
+			ctx.config.saveSettings(settings);
+			screen.addMessage({
 				type: 'youtube',
 				content: req.query.id,
-				priority: parseInt(req.body.priority, 10)
-			};
-
-			s.screen.addMessage(ytMessage);
+				priority: Number.parseInt(req.body.priority, 10)
+			});
 		}
 
 		res.redirect('/control/youtube?success=' + success);
 	});
 
-	s.app.get('/control/admin/youtube/play', function(req, res) {
-		s.screen.emitMessagesToEveryone('youtube-play', null);
+	router.get('/control/admin/youtube/play', requireAdmin, (req, res) => {
+		io.emit('youtube-play', null);
 		res.redirect('/control/youtube');
 	});
 
-	s.app.get('/control/admin/youtube/skip', function(req, res) {
-		var currentMsg = s.screen.currentMessage;
-
-		if (currentMsg.type === 'youtube') {
-			s.screen.removeMessage(currentMsg);
-
-			s.screen.checkTimer();
-			res.redirect('/control/youtube');
-			return;
+	router.get('/control/admin/youtube/skip', requireAdmin, (req, res) => {
+		if (screen.currentMessage?.type === 'youtube') {
+			screen.removeMessage(screen.currentMessage);
 		}
 
-		res.sendStatus(200);
+		res.redirect('/control/youtube');
 	});
 
-	s.app.post('/youtube', s.urlencodedParser, function(req, res) {
-		var ip = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-		console.log('YouTube submitted from ip: ' + ip);
+	router.post('/youtube/settings', requireAdmin, (req, res) => {
+		youtube.moderationEnabled = req.body.moderationEnabled === '1';
 
-		var success = false;
+		const priority = Number.parseInt(req.body.noModerationPriority, 10);
+		if ([1, 2, 3].includes(priority)) {
+			youtube.noModerationPriority = priority;
+		}
 
-		if (req.body.hasOwnProperty('watch')) {
-			success = true;
+		screen.updateSettings();
+		res.redirect('/control/youtube?success=true');
+	});
 
-			if (s.settings.youtube.moderationEnabled) {
-				s.settings.youtube.moderationQueue.push({
-					content: req.body.watch,
-					ip: ip
-				});
-			} else {
-				var ytMessage = {
-					type: 'youtube',
-					content: req.body.watch,
-					priority: s.settings.youtube.noModerationPriority
-				};
+	io.on('connection', (socket) => {
+		socket.on('youtube-finished', (data) => {
+			// Screens are unauthenticated: they may only finish the video that is playing.
+			const current = screen.currentMessage;
 
-				s.screen.addMessage(ytMessage);
+			if (current?.type === 'youtube' && current.id === data?.message?.id) {
+				screen.removeMessage(current);
 			}
-		}
-
-		res.redirect('/control/youtube?success=' + success);
+		});
 	});
-
-	s.app.post('/youtube/settings', s.urlencodedParser, function(req, res) {
-		var success = false;
-		var moderationEnabled = false;
-
-		if (req.body.hasOwnProperty('moderationEnabled')) {
-			success = true;
-			var modEnVal = req.body.moderationEnabled;
-console.log(modEnVal);
-			moderationEnabled = (modEnVal == '1' ? true : false);
-		}
-
-		s.settings.youtube.moderationEnabled = moderationEnabled;
-
-		if (req.body.hasOwnProperty('noModerationPriority')) {
-			success = true;
-			s.settings.youtube.noModerationPriority = parseInt(req.body.noModerationPriority, 10);
-		}
-
-		s.screen.updateSettings();
-
-		res.redirect('/control/youtube?success=' + success);
-	});
-}
-
-function settings(s) {
-	console.log('Loading YouTube Settings & Defaults');
-
-	if (s.settings.youtube === undefined) {
-		s.settings.youtube = {};
-	}
-
-	var settings = s.settings.youtube;
-
-	if (settings.moderationEnabled === undefined) {
-		settings.moderationEnabled = true;
-	}
-
-	if (settings.noModerationPriority === undefined) {
-		settings.noModerationPriority = 2;
-	}
-
-	if (settings.moderationQueue === undefined) {
-		settings.moderationQueue = [];
-	}
 }
 
 module.exports = {
-	initialise: initialise,
-	routes: routes,
-	settings: settings
+	name: 'youtube',
+	title: 'YouTube',
+	description: 'Video requests and voting.',
+	client: true,
+	register
 };

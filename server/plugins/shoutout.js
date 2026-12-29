@@ -1,103 +1,92 @@
-function initialise(s) {
-	console.log('Shoutout init');
+const crypto = require('node:crypto');
+const { requireAdmin } = require('../auth');
+const { rateLimit } = require('../limit');
+const { renderPage } = require('../render');
 
-	this.routes(s);
-	this.settings(s);
+const layouts = ['shoutoutRight', 'shoutoutBottom'];
+const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\\': '&#92;' };
 
-	return 'Shoutout';
-}
+function register(ctx, router) {
+	const { screen, settings, io, board } = ctx;
 
-function routes(s) {
-	console.log('Delaring Shoutout Routes');
+	settings.shoutout = { striptags: true, moderation: false, ...settings.shoutout };
 
-	s.app.get('/control/shoutout', function(req, res) {
-		res.render('shoutout', {
-			screenAvailable: (s.screen !== undefined),
-			adminPermission: (req.session.adminPermission || false),
-			settings: s.settings,
-			pluginsList: s.pluginManager.registered
-		});
+	const publish = (content) => io.emit('shoutout-new', {
+		content: settings.shoutout.striptags ? content.replace(/[&<>"\\]/g, (char) => entities[char]) : content,
+		sound: settings.sound
 	});
 
-	s.app.post('/shoutout', s.urlencodedParser, function(req, res) {
-		var ip = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-		console.log('Shoutout submitted from ip: ' + ip);
-		
-		var success = false;
-		
-		if (req.body.hasOwnProperty('content')) {
-			success = true;
-			var content = "";
-			if (s.settings.shoutout.striptags) {
-        // Escape html key characters
-        content = req.body.content.replace(/</gi, "&lt;");
-        content = content.replace(/>/gi, "&gt;");
-        content = content.replace(/"/gi, "&quot;");
-        content = content.replace(/\\/gi, "&#92;");
-			}
-			else {
-        content = req.body.content;
-			}
-      s.screen.emitMessagesToEveryone('shoutout-new', {
-				content: content,
-				sound: s.settings.sound
-			});
-		}
-		
-		res.redirect('/control/shoutout?success=' + success);
+	// Used by other plugins, such as Discord. Their senders are already trusted.
+	ctx.actions.shoutout = (content) => publish(String(content).slice(0, 280));
+
+	router.get('/control/shoutout', (req, res) => {
+		renderPage(ctx, req, res, 'shoutout', { queue: board.data.shoutoutQueue });
 	});
 
-	s.app.post('/shoutout/settings', s.urlencodedParser, function(req, res) {
-		var success = false;
-
-		if (req.body.hasOwnProperty('shoutoutEnabled') && req.body.shoutoutEnabled === '1') {
-			s.settings.shoutout.enabled = true;
-
-			if (req.body.hasOwnProperty('shoutoutStripTags') && req.body.shoutoutStripTags === '1') {
-				s.settings.shoutout.striptags = true;
-			} else {
-				s.settings.shoutout.striptags = false;
-			}
-
-			if (req.body.hasOwnProperty('shoutoutLayout')) {
-				s.settings.layout = req.body.shoutoutLayout;
-			}
-
-			success = true;
-		} else if (s.settings.layout === 'shoutoutRight' || s.settings.layout === 'shoutoutBottom') {
-			s.settings.shoutout.enabled = false;
-			s.settings.layout = 'fullscreen';
-
-			success = true;
-		}
+	router.post('/shoutout', rateLimit(), (req, res) => {
+		let content = String(req.body.content ?? '').slice(0, 280);
+		const success = content.trim() !== '';
 
 		if (success) {
-			s.screen.updateSettings();
+			console.log('Shoutout submitted from ip: ' + req.ip);
+
+			if (settings.shoutout.moderation && !req.session.adminPermission) {
+				if (board.data.shoutoutQueue.length < 100) {
+					board.data.shoutoutQueue.push({ id: crypto.randomUUID(), content, ip: req.ip });
+					board.update();
+				}
+			} else {
+				publish(content);
+			}
 		}
 
 		res.redirect('/control/shoutout?success=' + success);
 	});
+
+	router.post('/shoutout/moderate', requireAdmin, (req, res) => {
+		const queue = board.data.shoutoutQueue;
+		const index = queue.findIndex((item) => item.id === req.body.id);
+
+		if (index !== -1) {
+			const [item] = queue.splice(index, 1);
+			if (req.body.approve === '1') {
+				publish(item.content);
+			}
+			board.update();
+		}
+
+		res.redirect('/control/shoutout?success=' + (index !== -1));
+	});
+
+	router.post('/shoutout/settings', requireAdmin, (req, res) => {
+		settings.shoutout.moderation = req.body.shoutoutModeration === '1';
+		settings.shoutout.striptags = req.body.shoutoutStripTags === '1';
+		if (layouts.includes(req.body.shoutoutLayout)) {
+			settings.layout = req.body.shoutoutLayout;
+		}
+
+		screen.updateSettings();
+		res.redirect('/control/shoutout?success=true');
+	});
 }
 
-function settings(s) {
-	console.log('Loading Shoutout Settings & Defaults');
-
-	if (s.settings.shoutout === undefined) {
-		s.settings.shoutout = {};
+// The ticker takes up part of the screen only while the plugin is on.
+function applyLayout({ settings, screen }, enabled) {
+	if (!enabled) {
+		settings.layout = 'fullscreen';
+	} else if (!layouts.includes(settings.layout)) {
+		settings.layout = 'shoutoutRight';
 	}
-
-	var settings = s.settings.shoutout;
-
-	if (settings.enabled === undefined) {
-		settings.enabled = false;
-	}
-  if (settings.striptags === undefined) {
-    settings.striptags = true;
-  }
+	screen.updateSettings();
 }
 
 module.exports = {
-	initialise: initialise,
-	routes: routes,
-	settings: settings
+	name: 'shoutout',
+	title: 'Shoutout',
+	description: 'Messages from attendees on a ticker.',
+	// Off unless it was already on before plugins could be managed.
+	defaultEnabled: (settings) => Boolean(settings.shoutout?.enabled),
+	client: true,
+	register,
+	onToggle: applyLayout
 };

@@ -1,42 +1,47 @@
 doctype html
-html
+html(data-bs-theme=settings.theme.name === 'classic' ? 'light' : 'dark')
 	head
+		meta(name='viewport', content='width=device-width, initial-scale=1')
 		title Node FMB Control Panel
-		style
-			include ../css/bootstrap.min.css
-			include ../css/control.css
-	body
+		link(rel='stylesheet', href='/vendor/bootstrap/css/bootstrap.min.css')
+		link(rel='stylesheet', href='/css/control.css')
+		link(rel='stylesheet', href='/css/themes.css')
+	body.control(data-theme=settings.theme.name, style=settings.theme.accent ? `--accent-custom: ${settings.theme.accent}` : false)
 		div.container-fluid
 			div.row
 				div#head.col-md-9
 					h1
 						a.nounderline(href='/control') FMB
 					ul.nav.nav-pills
-						li(role='presentation')
-							a(href='/control') Home
+						li.nav-item
+							a.nav-link(href='/control') Home
+						li.nav-item
+							a.nav-link(href='/join') Join in
 						if adminPermission
-							li(role='presentation')
-								a(href='/control/slides') Slides
+							li.nav-item
+								a.nav-link(href='/control/slides') Slides
+							li.nav-item
+								a.nav-link(href='/control/plugins') Plugins
 						each cleanName, fileName in pluginsList
-							li(role='presentation')
-								a(href='/control/' + fileName)= cleanName
+							li.nav-item
+								a.nav-link(href='/control/' + fileName)= cleanName
 				div#status.col-md-3
 					h4 Status
 					if screenAvailable
-						p#screen.bg-success
-							span.glyphicon.glyphicon-ok(aria-hidden='true')
+						p#screen.alert.alert-success
+							span(aria-hidden='true') &#10003;
 							| Screen Available
 					else
-						p#screen.bg-danger
-							span.glyphicon.glyphicon-remove(aria-hidden='true')
+						p#screen.alert.alert-danger
+							span(aria-hidden='true') &#10007;
 							| Screen Unavailable
 
 					if adminPermission
-						p#admin.bg-success
-							span.glyphicon.glyphicon-ok(aria-hidden='true')
+						p#admin.alert.alert-success
+							span(aria-hidden='true') &#10003;
 							| Logged In
 					else
-						p#admin.bg-danger
-							span.glyphicon.glyphicon-remove(aria-hidden='true')
+						p#admin.alert.alert-danger
+							span(aria-hidden='true') &#10007;
 							| Logged Out
 			hr/

@@ -1,0 +1,22 @@
+//- A card with a title.
+mixin card(title)
+	div.card.mb-3
+		div.card-header
+			h3.card-title.h6.mb-0= title
+		div.card-body
+			block
+
+//- A one-button form, used for delete, approve and similar actions.
+mixin action(url, label, fields, style)
+	form.d-inline-block.me-2(action=url, method='POST')
+		each value, key in fields
+			input(type='hidden', name=key, value=value)
+		button.btn.btn-sm(type='submit', class=style || 'btn-outline-dark')= label
+
+mixin field(label, name)
+	div.mb-2
+		label.form-label= label
+			input.form-control&attributes(attributes)(name=name)
+
+mixin toRotation(view)
+	+action('/rotation/view', 'Add to slide rotation', { view: view })

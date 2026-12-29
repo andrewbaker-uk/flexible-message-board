@@ -1,0 +1,66 @@
+include header.pug
+include mixins.pug
+div.container-fluid
+	if !adminPermission
+		p Admin permission needed to manage the event.
+	else
+		+card('Urgent announcement')
+			form(action='/event/announce', method='POST')
+				+field('Takes over every screen and plays the alarm', 'text')(required, maxlength='200')
+				button.btn.btn-danger(type='submit') Announce
+			if data.announcement
+				p.mt-2= 'On screen now: ' + data.announcement.text
+				+action('/event/announce', 'Clear announcement', {})
+		+card('Countdown timers')
+			form(action='/event/timer', method='POST')
+				+field('Label', 'label')(required, maxlength='80')
+				+field('Minutes', 'minutes')(type='number', min='1', required)
+				button.btn.btn-outline-dark(type='submit') Start countdown
+			each timer in data.timers
+				div.mt-2
+					span.me-2= timer.label + ', ends '
+						time(data-time=timer.end)
+					+action('/event/timer/delete', 'Delete', { id: timer.id })
+		+card('Scheduled slides')
+			form(action='/event/schedule', method='POST')
+				+field('Show at', 'at')(type='datetime-local', required)
+				div.mb-2
+					label.form-label Content (text or HTML)
+						textarea.form-control(name='content', required)
+				+field('Display time (seconds)', 'delay')(type='number', min='1', value=settings.slideDisplay)
+				+field('Expire after (seconds, 0 for never)', 'expire')(type='number', min='0', value=settings.slideExpire)
+				div.form-check.mb-2
+					label.form-check-label
+						input.form-check-input(type='checkbox', name='urgent', value='1')
+						| Show immediately, rather than after the current slide
+				button.btn.btn-outline-dark(type='submit') Schedule
+			each slide in data.scheduled
+				div.mt-2
+					time.me-2(data-time=slide.at)
+					code.me-2= slide.content
+					+action('/event/schedule/delete', 'Delete', { id: slide.id })
+		+card('Timetable')
+			form(action='/event/timetable', method='POST')
+				+field('Title', 'title')(required, maxlength='80')
+				+field('Starts', 'start')(type='datetime-local', required)
+				+field('Ends', 'end')(type='datetime-local', required)
+				button.btn.btn-outline-dark(type='submit') Add to timetable
+			each entry in data.timetable
+				div.mt-2
+					time(data-time=entry.start)
+					|  to 
+					time.me-2(data-time=entry.end)
+					span.me-2= entry.title
+					+action('/event/timetable/delete', 'Delete', { id: entry.id })
+			hr
+			+action('/event/nownext', data.showNowNext ? 'Hide "now and next" bar' : 'Show "now and next" bar', { show: data.showNowNext ? '0' : '1' })
+			+toRotation('timetable')
+		+card('QR code')
+			form(action='/event/qr', method='POST')
+				+field('Address people can reach this server on, ending in /join', 'url')#qrUrl(type='url', value=data.qr.url, required)
+				div.form-check.mb-2
+					label.form-check-label
+						input.form-check-input(type='checkbox', name='show', value='1', checked=data.qr.show)
+						| Show the code on screens
+				button.btn.btn-outline-dark(type='submit') Save
+include footer.pug

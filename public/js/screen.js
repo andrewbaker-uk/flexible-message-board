@@ -20,6 +20,22 @@ function UserInterface() {
 	};
 
 	self.renderSlide = function() {
+		const pinned = window.boardView.pinned();
+		const viewName = pinned ?? (window.state.currentMessage?.type === 'view' ? window.state.currentMessage.view : null);
+
+		// Leave an unchanged view alone, so that a live stream keeps playing.
+		const shown = $('#slideshow > .view');
+		if (viewName && shown.length && window.boardView.isCurrent(shown, viewName) && this.shownLayout === window.state.settings.layout) {
+			return;
+		}
+		this.shownLayout = window.state.settings.layout;
+
+		if (pinned) {
+			this.updateFrames();
+			$('#slideshow').append(window.boardView.render(pinned));
+			return;
+		}
+
 		if (window.state.currentMessage === null) {
 			self.resetFrame();
 			self.renderNoMessages();
@@ -32,6 +48,8 @@ function UserInterface() {
 
 		if (msgType === 'slide') {
 			$('#slideshow').append( $('<div>').append(window.state.currentMessage.content).addClass('auto-margin') );
+		} else if (msgType === 'view') {
+			$('#slideshow').append(window.boardView.render(window.state.currentMessage.view));
 		} else {
 			if (window.plugin.loaded[msgType] && typeof window.plugin.loaded[msgType].renderScreen == 'function') {
 				window.plugin.loaded[msgType].renderScreen(window.state.currentMessage);
@@ -42,7 +60,7 @@ function UserInterface() {
 	self.renderNoMessages = function() {
 		console.log('No Messages');
 
-		if ($('#frame').contains('.noMessages')) {
+		if ($('#frame').children('.noMessages').length > 0) {
 			return;
 		}
 
@@ -90,16 +108,14 @@ function Sound() {
 function ServerConnectionHandler() {
 	var self = this;
 
-	self.socket = io.connect();
+	const screenName = new URLSearchParams(window.location.search).get('screen') || '';
+
+	self.socket = io({ auth: { screen: screenName } });
 
 	self.setupSocketHandlers = function() {
 		self.socket.on('connect', function() {
 			window.state.ui.hideHeader();
 			window.state.ui.setStatus('Connected', 'good');
-		});
-
-		self.socket.on('connecting', function() {
-			console.log('Connecting...');
 		});
 
 		self.socket.on('disconnect', function() {
@@ -113,6 +129,7 @@ function ServerConnectionHandler() {
 			window.state.settings = data.settings;
 			window.state.currentMessage = data.message;
 
+			window.applyTheme(data.settings.theme);
 			window.state.ui.renderSlide();
 		});
 
@@ -120,14 +137,31 @@ function ServerConnectionHandler() {
 			console.log(data.message);
 			window.state.currentMessage = data.message
 
-			window.state.ui.renderSlide();
+			// A pinned screen ignores the rotation.
+			if (!window.boardView.pinned()) {
+				window.state.ui.renderSlide();
+			}
 		});
 
 		self.socket.on('settings', function(data) {
 			console.log('Updating Settings');
 			window.state.settings = data.settings;
 
+			window.applyTheme(data.settings.theme);
 			window.state.ui.renderSlide();
+		});
+
+		self.socket.on('board', function(data) {
+			const before = window.boardView.pinned();
+			window.boardView.update(data, screenName);
+
+			// Redraw only when a board view is involved, so slides and videos aren't restarted.
+			const pinned = window.boardView.pinned();
+			const showingView = pinned || before || window.state.currentMessage?.type === 'view';
+
+			if (window.state.settings.layout && showingView) {
+				window.state.ui.renderSlide();
+			}
 		});
 
 		self.socket.on('refresh', function() {
@@ -157,36 +191,13 @@ function State() {
 function Plugin() {
 	this.loaded = {};
 
+	// Plugin scripts are included by the page; each defines a global of the same name.
 	this.loadPlugins = function() {
-		(function($) {
-			$.extend(true, {
-				import_js: function(script) {
-					$('head').append('<script type="text/javascript" src="' + script + '"></script>');
-				}
-			});
-		})(jQuery);
-
-		var dir = '/js/plugins';
-
-		var fileExtension = '.js';
-		$.ajax({
-			url: dir,
-			success: function(data) {
-				$(data).find('a:contains(' + fileExtension + ')').each(function() {
-					var filename = this.href.replace(window.location.host, '');
-
-					if (filename.indexOf('/') != -1) {
-						filename = filename.substring(filename.lastIndexOf('/') + 1);
-					}
-
-					$.import_js(dir + '/' + filename);
-
-					filename = filename.substring(0, filename.lastIndexOf('.'));
-					console.log('Plugin Available: ' + filename);
-					window.plugin.loaded[filename] = new window[filename];
-				});
+		for (const name of ['shoutout', 'youtube']) {
+			if (window[name]) {
+				this.loaded[name] = new window[name]();
 			}
-		});
+		}
 	};
 }
 

@@ -1,0 +1,68 @@
+include header.pug
+include mixins.pug
+div.container-fluid
+	+card('Looking for players')
+		form(action='/games/lfg', method='POST')
+			+field('Your name', 'player')(required, maxlength='30')
+			+field('Game', 'game')(required, maxlength='40')
+			+field('Note, for example "need 2"', 'note')(maxlength='60')
+			button.btn.btn-outline-dark(type='submit') Post (shows for one hour)
+		each post in data.lfg
+			div.mt-2
+				span.me-2= post.player + ': ' + post.game + (post.note ? ' (' + post.note + ')' : '')
+				if adminPermission
+					+action('/games/lfg/delete', 'Delete', { id: post.id })
+		if adminPermission
+			div.mt-2
+				+toRotation('lfg')
+	if adminPermission
+		+card('Tournament bracket')
+			if data.bracket
+				h4.h6= data.bracket.title
+				each round, r in data.bracket.rounds
+					p.mb-1: b= 'Round ' + (r + 1)
+					each match, m in round
+						div.mb-1
+							each team, side in match.teams
+								if team && (r === 0 || match.teams[1 - side])
+									+action('/games/bracket/winner', (match.winner === side ? '✓ ' : '') + team, { round: r, match: m, side: side }, match.winner === side ? 'btn-success' : 'btn-outline-dark')
+								else
+									span.me-2.text-muted= team || (r === 0 ? 'Bye' : 'To be decided')
+				p.mt-2 Select a team to record it as the winner.
+				+toRotation('bracket')
+				+action('/games/bracket/delete', 'Delete tournament', {}, 'btn-danger')
+				hr
+			form(action='/games/bracket', method='POST')
+				+field('Title', 'title')(maxlength='60')
+				div.mb-2
+					label.form-label Teams or players, one on each line (2 to 32)
+						textarea.form-control(name='teams', rows='6', required)
+				button.btn.btn-outline-dark(type='submit') Create bracket (replaces the current one)
+		+card('Game servers')
+			form(action='/games/server', method='POST')
+				+field('Name', 'name')(required, maxlength='60')
+				+field('Host or IP address', 'host')(required)
+				+field('Port', 'port')(type='number', min='1', max='65535', required)
+				div.mb-2
+					select.form-select(name='type')
+						option(value='source') Source engine (map and player count)
+						option(value='tcp') Other (checks that the TCP port is open)
+				button.btn.btn-outline-dark(type='submit') Add server
+			each server in data.servers
+				div.mt-2
+					span.me-2= server.name + ' (' + server.address + '): ' + (server.online ? 'online' : 'offline')
+					+action('/games/server/delete', 'Delete', { id: server.id })
+			div.mt-2
+				+toRotation('servers')
+		+card('Leaderboard')
+			form(action='/games/score', method='POST')
+				+field('Player or team', 'name')(required, maxlength='40')
+				+field('Points to add (negative to take away)', 'points')(type='number', required)
+				button.btn.btn-outline-dark(type='submit') Add points
+			each row in data.leaderboard
+				div.mt-2
+					span.me-2= row.name + ': ' + row.points
+					+action('/games/score/delete', 'Delete', { name: row.name })
+			div.mt-2
+				+toRotation('leaderboard')
+include footer.pug

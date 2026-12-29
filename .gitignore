@@ -3,3 +3,4 @@ npm_debug.log*
 npm-debug.log*
 
 server/configuration/*.json
+server/configuration/uploads

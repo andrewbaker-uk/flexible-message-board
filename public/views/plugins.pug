@@ -1,0 +1,20 @@
+include header.pug
+include mixins.pug
+div.container-fluid
+	if !adminPermission
+		p Admin permission needed to manage plugins.
+	else
+		+card('Plugins')
+			p Turn on only what you need. A disabled plugin's pages, screen content and background tasks stop, and its settings are kept.
+			table.table
+				each plugin in available
+					tr
+						td
+							b= plugin.title
+							div= plugin.description
+							if plugin.requires.length
+								div.small.text-muted= 'Needs: ' + plugin.requires.join(', ')
+						td.text-nowrap= plugin.active ? 'On' : (plugin.on ? 'Waiting' : 'Off')
+						td
+							+action('/plugins', plugin.on ? 'Disable' : 'Enable', { name: plugin.name, enabled: plugin.on ? '0' : '1' }, plugin.on ? 'btn-outline-dark' : 'btn-success')
+include footer.pug

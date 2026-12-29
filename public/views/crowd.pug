@@ -1,0 +1,61 @@
+include header.pug
+include mixins.pug
+div.container-fluid
+	+card('Poll')
+		if data.poll
+			p: b= data.poll.question
+			each option, i in data.poll.options
+				div.mb-1
+					if voted || voted === undefined
+						span= option + ': ' + data.poll.votes[i]
+					else
+						+action('/crowd/vote', option, { poll: data.poll.id, option: i })
+			if voted
+				p.text-muted You've voted.
+		else
+			p No poll is open.
+		if adminPermission
+			hr
+			form(action='/crowd/poll', method='POST')
+				+field('Question', 'question')(required, maxlength='120')
+				div.mb-2
+					label.form-label Options, one on each line (2 to 8)
+						textarea.form-control(name='options', required)
+				button.btn.btn-outline-dark.me-2(type='submit') Open new poll
+			if data.poll
+				+toRotation('poll')
+				+action('/crowd/poll/delete', 'Close poll', {}, 'btn-danger')
+	+card('Photo wall')
+		form(action='/crowd/photo', method='POST', enctype='multipart/form-data')
+			div.mb-2
+				input.form-control(type='file', name='image', accept='image/jpeg,image/png,image/gif,image/webp', required)
+			+field('Caption', 'caption')(maxlength='80')
+			button.btn.btn-outline-dark(type='submit') Upload (an organiser approves it first)
+		if adminPermission
+			div.row.mt-3
+				each photo in data.photos
+					div.col-md-3.mb-3
+						img.img-fluid(src='/uploads/' + photo.file, alt=photo.caption)
+						p.mb-1= photo.caption
+						if !photo.approved
+							+action('/crowd/photo/approve', 'Approve', { file: photo.file }, 'btn-success')
+						+action('/crowd/photo/delete', 'Delete', { file: photo.file })
+			+toRotation('photos')
+	+card('Prize draw')
+		form(action='/crowd/draw/join', method='POST')
+			+field('Name to enter', 'name')(required, maxlength='30')
+			button.btn.btn-outline-dark(type='submit') Enter the draw
+		p.mt-2= data.draw.entrants.length + ' entered'
+		if adminPermission
+			p= data.draw.entrants.join(', ')
+			form.mb-2(action='/crowd/draw/run', method='POST')
+				div.form-check.mb-2
+					label.form-check-label
+						input.form-check-input(type='checkbox', name='remove', value='1', checked)
+						| Remove the winner from later draws
+				button.btn.btn-success(type='submit') Draw a winner
+			if data.draw.result
+				p= 'Winner: ' + data.draw.result.winner
+				+action('/crowd/draw/clear', 'Take off screen', {})
+			+action('/crowd/draw/clear', 'Remove all entrants', { entrants: '1' }, 'btn-danger')
+include footer.pug

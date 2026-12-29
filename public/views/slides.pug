@@ -29,67 +29,67 @@ if adminPermission
 	div.container-fluid
 		div.row
 			div.col-md-12
-				div.panel.panel-default
-					div.panel-heading
-						h3.panel-title Slide Template
-					div.panel-body
-						form.form-horizontal(action='/sideTemplate', method='POST')
-							div.form-group.form-group-sm
-								label.col-md-2.control-label(for='templateImage') Image
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Slide Template
+					div.card-body
+						form(action='/sideTemplate', method='POST')
+							div.row.mb-3
+								label.col-md-2.col-form-label(for='templateImage') Image
 								div.col-md-10
-									select.form-control(name="templateImage")
+									select.form-select.form-select-sm(name="templateImage")
 										option Please select an image
 										each file in templateImages
 											option(value=file)= file
-							div.form-group.form-group-sm
-								label.col-md-2.control-label(for='box1head') Box 1 Header (sign-up message etc.)
+							div.row.mb-3
+								label.col-md-2.col-form-label(for='box1head') Box 1 Header (sign-up message etc.)
 								div.col-md-10
-									input.form-control(type='text', name='box1head', required='required')
-							div.form-group.form-group-sm
-								label.col-md-2.control-label(for='box1sub') Box 1 Sub-text
+									input.form-control.form-control-sm(type='text', name='box1head', required='required')
+							div.row.mb-3
+								label.col-md-2.col-form-label(for='box1sub') Box 1 Sub-text
 								div.col-md-10
-									input.form-control(type='text', name='box1sub')
-							div.form-group.form-group-sm
-								label.col-md-2.control-label(for='box2head') Box 2 Header (time + name etc.)
+									input.form-control.form-control-sm(type='text', name='box1sub')
+							div.row.mb-3
+								label.col-md-2.col-form-label(for='box2head') Box 2 Header (time + name etc.)
 								div.col-md-10
-									input.form-control(type='text', name='box2head', required='required')
-							div.form-group.form-group-sm
-								label.col-md-2.control-label(for='box2sub') Box 2 Sub-text
+									input.form-control.form-control-sm(type='text', name='box2head', required='required')
+							div.row.mb-3
+								label.col-md-2.col-form-label(for='box2sub') Box 2 Sub-text
 								div.col-md-10
-									input.form-control(type='text', name='box2sub')
-							button.btn.btn-default.submitBtn(type='submit') Save
-				div.panel.panel-default
-					div.panel-heading
-						h3.panel-title Add New Slide
-					div.panel-body
-						form.form-horizontal(action='/slide', method='POST')
-							div.form-group.form-group-sm
+									input.form-control.form-control-sm(type='text', name='box2sub')
+							button.btn.btn-outline-dark.submitBtn(type='submit') Save
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Add New Slide
+					div.card-body
+						form(action='/slide', method='POST')
+							div.row.mb-3
 								div.col-md-12
-									textarea#slideEdit.form-control(name='content', required='required') #{slideTemplate.content}
-							div.form-group.form-group-sm
-								label.col-md-1.control-label(for='expire') Expire Time (seconds)
-								div.col-md-6
-									input.form-control(type='text', name='expire', required='required', value=slideTemplate.expire)
+									textarea#slideEdit.form-control(name='content') #{slideTemplate.content}
+							div.row.mb-3
+								label.col-md-2.col-form-label(for='expire') Expire Time (seconds)
+								div.col-md-5
+									input.form-control.form-control-sm(type='text', name='expire', required='required', value=slideTemplate.expire)
 								div.col-md-5
 									p How long until the slide is auto-deleted? Enter <strong>0</strong> and the slide will never be deleted.
 									p Examples:
 										i 60 = 1 minute, 300 = 5 minutes, 900 = 15 minutes, 1800 = 30 minutes, 3600 = 1 hour
-							div.form-group.form-group-sm
-								label.col-md-1.control-label(for='delay') Display Time (seconds)
-								div.col-md-6
-									input.form-control(type='text', name='delay', required='required', value=slideTemplate.delay)
+							div.row.mb-3
+								label.col-md-2.col-form-label(for='delay') Display Time (seconds)
+								div.col-md-5
+									input.form-control.form-control-sm(type='text', name='delay', required='required', value=slideTemplate.delay)
 								div.col-md-5
 									p How long to display this slide before going to the next one.
 									p Examples: 
 										i 60 = 1 minute, 300 = 5 minutes, 900 = 15 minutes, 1800 = 30 minutes, 3600 = 1 hour
 							div#previewWrap(style='float: right;')
 								iframe#previewFrame(src='/control/preview')
-							button.btn.btn-default.previewBtn(style='float: right; margin-right: 20px;') Update Preview
-							button.btn.btn-default.submitBtn(type='submit') Add Slide
-				div.panel.panel-default
-					div.panel-heading
-						h3.panel-title Existing Slides
-					div.panel-body
+							button.btn.btn-outline-dark.previewBtn(style='float: right; margin-right: 20px;') Update Preview
+							button.btn.btn-outline-dark.submitBtn(type='submit') Add Slide
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Existing Slides (drag rows to reorder)
+					div.card-body
 						div.table-responsive
 							table#slideTable.table.table-hover
 								tr
@@ -100,40 +100,60 @@ if adminPermission
 									th Display Time
 									th Actions
 								each slide in slides
-									tr
+									tr(draggable='true', data-id=slide.id)
 										td= slide.id
 										td= slide.added
-										td= slide.content
+										td= slide.type === 'view' ? 'Board view: ' + slide.view : slide.content
 										td= slide.expire
 										td= slide.delay
 										td
-											a.inline-button.inline-edit(href='/control/slides/edit?id=' + slide.id) Copy &amp; Edit
+											if slide.type === 'slide'
+												a.inline-button.inline-edit(href='/control/slides/edit?id=' + slide.id) Copy &amp; Edit
 											a.inline-button.inline-delete(href='/slide/delete?id=' + slide.id) Delete
-				div.panel.panel-default
-					div.panel-heading
-						h3.panel-title Settings
-					div.panel-body
-						form#settingsForm.form-horizontal(action='/slide/settings', method='POST')
-							div.form-group.form-group-sm
-								label.col-sm-1.control-label(for='slideExpire') Default Expire Time (s)
-								div.col-sm-11
-									input.form-control(type='text', name='slideExpire', value=settings.slideExpire)
-							div.form-group.form-group-sm
-								label.col-sm-1.control-label(for='slideDisplay') Default Display Time (s)
-								div.col-sm-11
-									input.form-control(type='text', name='slideDisplay', value=settings.slideDisplay)
-							button.btn.btn-default.submitBtn(type='submit') Save
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Images
+					div.card-body
+						form(action='/slides/image', method='POST', enctype='multipart/form-data')
+							div.mb-2
+								input.form-control(type='file', name='image', accept='image/jpeg,image/png,image/gif,image/webp', required)
+							div.form-check.mb-2
+								label.form-check-label
+									input.form-check-input(type='checkbox', name='addSlide', value='1', checked)
+									| Add it as a slide
+							button.btn.btn-outline-dark(type='submit') Upload
+						div.row.mt-3
+							each file in images
+								form.col-md-3.mb-3(action='/slides/image/delete', method='POST')
+									img.img-fluid(src='/uploads/' + file, alt='')
+									p.mb-1: code= '/uploads/' + file
+									input(type='hidden', name='file', value=file)
+									button.btn.btn-sm.btn-outline-dark(type='submit') Delete
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Settings
+					div.card-body
+						form#settingsForm(action='/slide/settings', method='POST')
+							div.row.mb-3
+								label.col-sm-2.col-form-label(for='slideExpire') Default Expire Time (s)
+								div.col-sm-10
+									input.form-control.form-control-sm(type='text', name='slideExpire', value=settings.slideExpire)
+							div.row.mb-3
+								label.col-sm-2.col-form-label(for='slideDisplay') Default Display Time (s)
+								div.col-sm-10
+									input.form-control.form-control-sm(type='text', name='slideDisplay', value=settings.slideDisplay)
+							button.btn.btn-outline-dark.submitBtn(type='submit') Save
 else
 	div.container-fluid
 		p Admin permission needed to view slides.
 include footer.pug
 
-script(src='/ckeditor/ckeditor.js')
-script.
-	CKEDITOR.replace('slideEdit')
-	$('.previewBtn').click(function(e) {
-		e.preventDefault();
-		var content = CKEDITOR.instances['slideEdit'].getData();
-	console.log(content);
-		$('#previewFrame').contents().find('div.auto-margin').html(content);
-	});
+if adminPermission
+	link(rel='stylesheet', href='/vendor/jodit/jodit.min.css')
+	script(src='/vendor/jodit/jodit.min.js')
+	script(src='/js/editor.js')
+	script.
+		$('.previewBtn').click(function(e) {
+			e.preventDefault();
+			$('#previewFrame').contents().find('div.auto-margin').html(window.slideEditor.value);
+		});

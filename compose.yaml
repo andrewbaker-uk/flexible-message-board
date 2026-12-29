@@ -1,0 +1,16 @@
+services:
+  fmb:
+    # The published image. Add --build to build from this folder instead.
+    image: ghcr.io/andrewbaker-uk/flexible-message-board:latest
+    build: .
+    ports:
+      - "${FMB_PORT:-1337}:1337"
+    environment:
+      # Used only on first run, when no password is stored yet.
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-123}
+    volumes:
+      - fmb-data:/data
+    restart: unless-stopped
+
+volumes:
+  fmb-data:

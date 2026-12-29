@@ -1,0 +1,33 @@
+include header.pug
+include mixins.pug
+div.container-fluid
+	if !adminPermission
+		p Admin permission needed to manage Steam.
+	else
+		+card('Steam group')
+			form(action='/steam/settings', method='POST')
+				+field('Group address or name', 'group')(value=group, placeholder='https://steamcommunity.com/groups/your-group')
+				div.mb-2
+					label.form-label Web API key (needed to show who's playing what)
+						input.form-control(type='password', name='apiKey', autocomplete='off', placeholder=hasKey ? 'A key is saved. Leave empty to keep it.' : '')
+				if keyFromEnvironment
+					p The STEAM_API_KEY environment variable is in use.
+				p: a(href='https://steamcommunity.com/dev/apikey', target='_blank', rel='noopener') Get a key from Steam
+				div.form-check.mb-2
+					label.form-check-label
+						input.form-check-input(type='checkbox', name='removeKey', value='1')
+						| Remove the saved key
+				button.btn.btn-outline-dark(type='submit') Save
+			if error
+				div.alert.alert-danger.mt-3= error
+			if info
+				hr
+				h4.h6= info.name
+				p= `${info.memberCount} members, ${info.online} online, ${info.inGame} in a game. Updated `
+					time(data-time=info.updated)
+				each game in info.games
+					div= game.name + ': ' + game.players.join(', ')
+				div.mt-2
+					+action('/steam/refresh', 'Refresh now', {})
+					+toRotation('steam')
+include footer.pug

@@ -34,11 +34,15 @@
 
 .inline-delete {
 	background-color: #ebdcda;
-	color: #fff;
+	color: #8a1f1b;
 }
 
 .inline-delete:hover {
 	text-decoration: none;
-	background-color: #c65d5a;
+	background-color: #a94442;
 	color: #fff;
+}
+
+.form-check-input {
+	border-color: #6c757d;
 }

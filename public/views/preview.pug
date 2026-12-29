@@ -2,11 +2,10 @@ doctype html
 html
 	head
 		title FMB Screen
-		style
-			include ../css/bootstrap.min.css
-			include ../css/screen.css
-	body
-		header#header
-			div#frame
-				div#slideshow.layout2-slideshow
-					div.auto-margin
+		link(rel='stylesheet', href='/vendor/bootstrap/css/bootstrap.min.css')
+		link(rel='stylesheet', href='/css/screen.css')
+		link(rel='stylesheet', href='/css/themes.css')
+	body.screen(data-theme=settings.theme.name, data-background=settings.theme.background ? '' : false, style=(settings.theme.accent ? `--accent-custom: ${settings.theme.accent};` : '') + (settings.theme.background ? `--background: url(${settings.theme.background});` : ''))
+		div#frame
+			div#slideshow.layout2-slideshow
+				div.auto-margin

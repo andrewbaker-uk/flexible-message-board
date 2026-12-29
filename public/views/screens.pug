@@ -1,0 +1,35 @@
+include header.pug
+include mixins.pug
+div.container-fluid
+	if !adminPermission
+		p Admin permission needed to manage screens.
+	else
+		+card('Connected screens')
+			p Open a screen at <code>/?screen=kitchen</code> to give it a name.
+			table.table
+				tr
+					th Name
+					th Address
+					th Connected since
+					th
+				each screen in screens
+					tr
+						td= screen.name || '(unnamed)'
+						td= screen.ip
+						td: time(data-time=screen.since)
+						td
+							+action('/screens/refresh', 'Refresh', { id: screen.id })
+		+card('Different content for a named screen')
+			form(action='/screens/pin', method='POST')
+				+field('Screen name', 'name')(required, maxlength='30', pattern='[\\w \\-]+')
+				div.mb-2
+					select.form-select(name='view')
+						option(value='') Normal slide rotation
+						each label, view in views
+							option(value=view)= label
+				button.btn.btn-outline-dark(type='submit') Apply
+			each view, name in pins
+				div.mt-2
+					span.me-2= name + ' shows ' + view
+					+action('/screens/pin', 'Return to rotation', { name: name, view: '' })
+include footer.pug

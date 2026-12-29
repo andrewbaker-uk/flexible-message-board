@@ -2,68 +2,80 @@ include header.pug
 div.container-fluid
 	div.row
 		div.col-md-12
-			div.panel.panel-default
-				div.panel-heading
-					h3.panel-title Suggest a Video
-				div.panel-body
-					form.form-horizontal.submission(action='/youtube', method='POST')
+			div.card.mb-3
+				div.card-header
+					h3.card-title.h6.mb-0 Suggest a Video
+				div.card-body
+					form.submission(action='/youtube', method='POST')
 						img(src='/img/youtubeid.png')
 						br
 						br
-						div.form-group
-							label.col-sm-2.control-label(for='watch') YouTube Video ID
+						div.row.mb-3
+							label.col-sm-2.col-form-label(for='watch') YouTube Video ID
 							div.col-sm-10
 								input.form-control(type='text', name='watch', required='required')
-						button.btn.btn-default.submitBtn(type='submit') Submit
+						button.btn.btn-outline-dark.submitBtn(type='submit') Submit
+			if upcoming.length
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Coming up (vote to move a video up)
+					div.card-body
+						each video in upcoming
+							form.mb-2(action='/youtube/vote', method='POST')
+								input(type='hidden', name='id', value=video.id)
+								a.me-2(href='https://www.youtube.com/watch?v=' + video.content, target='_blank', rel='noopener')= video.content
+								span.me-2= (video.votes || 0) + ' votes'
+								button.btn.btn-sm.btn-outline-dark(type='submit') Vote
 			if adminPermission
-				div.panel.panel-default
-					div.panel-heading
-						h3.panel-title Playback Controls
-					div.panel-body
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Playback Controls
+					div.card-body
 						a.btn.btn-info(href='/control/admin/youtube/play' style='margin-right: 10px;') Play/Pause
 						a.btn.btn-danger(href='/control/admin/youtube/skip') Skip
-				div.panel.panel-default
-					div.panel-heading
-						h3.panel-title Settings
-					div.panel-body
+				div.card.mb-3
+					div.card-header
+						h3.card-title.h6.mb-0 Settings
+					div.card-body
 						form(action='/youtube/settings', method='POST')
-							div.form-group
-								label.control-label(for='moderationEnabled', style='padding-right: 10px;') Moderation Enabled
-								input(type='checkbox', name='moderationEnabled', value='1', checked=settings.youtube.moderationEnabled)
-							div.form-group
-								label.control-label(for='noModerationPriority', style='padding-right: 10px;') Default Priority
-								select(name='noModerationPriority')
+							div.mb-3
+								label.form-label(for='moderationEnabled', style='padding-right: 10px;') Moderation Enabled
+								input.form-check-input(type='checkbox', name='moderationEnabled', value='1', checked=settings.youtube.moderationEnabled)
+							div.mb-3
+								label.form-label(for='noModerationPriority', style='padding-right: 10px;') Default Priority
+								select.form-select.d-inline-block.w-auto(name='noModerationPriority')
 										option(value='1', selected=(settings.youtube.noModerationPriority === 1 ? true : false)) Start Immediately
 										option(value='2', selected=(settings.youtube.noModerationPriority === 2 ? true : false)) Start Next Slide
 										option(value='3', selected=(settings.youtube.noModerationPriority === 3 ? true : false)) End of Rotation
-							button.btn.btn-default.submitBtn(type='submit') Save
+							button.btn.btn-outline-dark.submitBtn(type='submit') Save
 				if settings.youtube.moderationEnabled
-					div.panel.panel-default
-						div.panel-heading
-							h3.panel-title Moderation Queue
-						div.panel-body
+					div.card.mb-3
+						div.card-header
+							h3.card-title.h6.mb-0 Moderation Queue
+						div.card-body
 							each submission in moderationQueue
 								form(action='/control/admin/youtube?id=' + submission.content, method='POST')
-									div.panel.panel-default
-										div.panel-body
+									div.card.mb-3
+										div.card-body.row
 											div.col-md-9
 												iframe(width='100%', height='300', src='https://www.youtube.com/embed/' + submission.content, frameborder='0')
-											div.form-group.col-md-3
-												p
-													b IP Address of Submitter
-												p= submission.ip
-											div.form-group.col-md-3
-												p
-													b Video ID
-												p= submission.content
-											div.form-group.col-md-3
-												select(name='priority')
-													option(value='1') Start Immediately
-													option(value='2') Start Next Slide
-													option(value='3') End of Rotation
-												br
-												br
-												p
-													a.inline-delete(href='/control/youtube/delete?id=' + submission.content) Delete
-												button.btn.btn-default.submitBtn(type='submit') Send to Screen
+											div.col-md-3
+												div.mb-3
+													p
+														b IP Address of Submitter
+													p= submission.ip
+												div.mb-3
+													p
+														b Video ID
+													p= submission.content
+												div.mb-3
+													select.form-select(name='priority')
+														option(value='1') Start Immediately
+														option(value='2') Start Next Slide
+														option(value='3') End of Rotation
+													br
+													br
+													p
+														a.inline-button.inline-delete(href='/control/youtube/delete?id=' + submission.content) Delete
+													button.btn.btn-outline-dark.submitBtn(type='submit') Send to Screen
 include footer.pug

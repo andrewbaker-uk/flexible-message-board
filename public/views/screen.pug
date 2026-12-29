@@ -2,17 +2,20 @@ doctype html
 html
 	head
 		title FMB Screen
-		style
-			include ../css/bootstrap.min.css
-			include ../css/screen.css
-	body
+		link(rel='stylesheet', href='/vendor/bootstrap/css/bootstrap.min.css')
+		link(rel='stylesheet', href='/css/screen.css')
+		link(rel='stylesheet', href='/css/themes.css')
+	body.screen(data-theme=settings.theme.name)
 		header#header
 			h1 FMB
 			p#status Waiting...
 
 		script(src='/socket.io/socket.io.js')
-		script(src='/js/jquery-1.11.3.min.js')
-		script(src='/js/allure.js')
+		script(src='/vendor/jquery/jquery.min.js')
+		script(src='/js/theme.js')
+		script(src='/js/board.js')
 		script(src='/js/screen.js')
+		each plugin in plugins
+			script(src='/js/plugins/' + plugin + '.js')
 
 		audio#alarm(src='/sounds/' + settings.sound)

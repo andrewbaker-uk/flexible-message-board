@@ -1,0 +1,184 @@
+@import url('/vendor/fonts/orbitron/700.css');
+@import url('/vendor/fonts/rajdhani/500.css');
+@import url('/vendor/fonts/rajdhani/700.css');
+@import url('/vendor/fonts/vt323/400.css');
+@import url('/vendor/fonts/press-start-2p/400.css');
+
+/* Palettes. --accent-custom is set when the organiser picks their own colour. */
+[data-theme="neon"] {
+	--bg: #060818;
+	--fg: #eef6ff;
+	--panel: rgba(20, 28, 66, .85);
+	--accent: var(--accent-custom, #00e5ff);
+	--accent2: #ff2bd6;
+	--body-font: Rajdhani, sans-serif;
+	--heading-font: Orbitron, sans-serif;
+	--backdrop: radial-gradient(ellipse at 15% 0%, rgba(0, 229, 255, .28), transparent 55%),
+		radial-gradient(ellipse at 85% 100%, rgba(255, 43, 214, .3), transparent 55%);
+}
+
+[data-theme="synthwave"] {
+	--bg: #1b0b3a;
+	--fg: #fff4fb;
+	--panel: rgba(45, 16, 84, .85);
+	--accent: var(--accent-custom, #ff4fa3);
+	--accent2: #ffc857;
+	--body-font: Rajdhani, sans-serif;
+	--heading-font: Orbitron, sans-serif;
+	--backdrop: linear-gradient(#12062b 0%, #3b1066 45%, #b0306f 68%, #1b0b3a 68.2%);
+}
+
+[data-theme="terminal"] {
+	--bg: #020a04;
+	--fg: #5dff8b;
+	--panel: rgba(6, 34, 14, .9);
+	--accent: var(--accent-custom, #2bff66);
+	--accent2: #d7ffe2;
+	--body-font: VT323, monospace;
+	--heading-font: VT323, monospace;
+	--backdrop: radial-gradient(ellipse at center, rgba(43, 255, 102, .14), transparent 70%);
+}
+
+[data-theme="arcade"] {
+	--bg: #101018;
+	--fg: #fff;
+	--panel: rgba(34, 34, 58, .92);
+	--accent: var(--accent-custom, #ffd400);
+	--accent2: #ff4040;
+	--body-font: VT323, monospace;
+	--heading-font: "Press Start 2P", monospace;
+	--backdrop: repeating-conic-gradient(rgba(255, 255, 255, .035) 0 25%, transparent 0 50%);
+	--backdrop-size: 80px 80px;
+}
+
+/* Screen */
+body.screen[data-theme]:not([data-theme="classic"]) {
+	color: var(--fg);
+	font-family: var(--body-font);
+	background-color: var(--bg);
+	background-image: var(--backdrop);
+	background-size: var(--backdrop-size, cover);
+}
+
+body.screen[data-background] {
+	background-image: linear-gradient(rgba(0, 0, 0, .45), rgba(0, 0, 0, .45)), var(--background) !important;
+	background-size: cover !important;
+	background-position: center;
+}
+
+/* Keep text readable over a photo in the light theme. */
+body.screen[data-theme="classic"][data-background] #slideshow {
+	color: #fff;
+}
+
+/* A floor grid for Synthwave and scan lines for Terminal, drawn once above the backdrop. */
+body.screen[data-theme="synthwave"]:not([data-background])::before {
+	content: "";
+	position: fixed;
+	z-index: -1;
+	left: -50%;
+	right: -50%;
+	bottom: 0;
+	height: 32%;
+	background:
+		repeating-linear-gradient(90deg, rgba(255, 79, 163, .55) 0 2px, transparent 2px 80px),
+		repeating-linear-gradient(rgba(255, 79, 163, .55) 0 2px, transparent 2px 40px);
+	transform: perspective(300px) rotateX(55deg);
+	transform-origin: bottom;
+}
+
+body.screen[data-theme="terminal"]::after {
+	content: "";
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	z-index: 30;
+	background: repeating-linear-gradient(transparent 0 3px, rgba(0, 0, 0, .25) 3px 4px);
+}
+
+[data-theme]:not([data-theme="classic"]) :is(h1, h2, h3) {
+	font-family: var(--heading-font);
+	color: var(--accent);
+}
+
+body.screen[data-theme]:not([data-theme="classic"]) #slideshow :is(h1, h2) {
+	text-shadow: 0 0 18px var(--accent), 3px 3px 0 rgba(0, 0, 0, .6);
+}
+
+[data-theme="arcade"] h1 { font-size: 30px; }
+[data-theme="arcade"] h2 { font-size: 26px; }
+[data-theme="arcade"] #slideshow .view h2 { font-size: 52px; }
+
+body.screen[data-theme]:not([data-theme="classic"]) :is(#ticker, #bar, .noMessages) {
+	background: var(--panel);
+	color: var(--fg);
+	border-color: var(--accent);
+}
+
+body.screen[data-theme]:not([data-theme="classic"]) #bar {
+	border-bottom: 3px solid var(--accent);
+}
+
+body.screen[data-theme]:not([data-theme="classic"]) p.message {
+	background: var(--panel);
+	color: var(--fg);
+	border-left: 8px solid var(--accent);
+}
+
+[data-theme]:not([data-theme="classic"]) .view :is(table, .bar, .match, figure) {
+	background: var(--panel);
+}
+
+[data-theme]:not([data-theme="classic"]) .view td {
+	border-color: var(--accent);
+}
+
+[data-theme]:not([data-theme="classic"]) .view .match {
+	border-color: var(--accent);
+	box-shadow: 0 0 12px var(--accent);
+}
+
+[data-theme]:not([data-theme="classic"]) .view .fill {
+	background: var(--accent);
+	opacity: .45;
+}
+
+[data-theme]:not([data-theme="classic"]) .view .team.won {
+	background: var(--accent);
+	color: var(--bg);
+}
+
+/* Template slides carry their own blue boxes; these selectors are more specific. */
+[data-theme]:not([data-theme="classic"]) :is(.text-container-name, .text-container-signup) {
+	background-color: var(--panel);
+	border: 2px solid var(--accent);
+	box-shadow: 0 0 24px var(--accent);
+	font-family: var(--body-font);
+}
+
+/* Control panel: Bootstrap's dark mode plus the theme's colours. */
+body.control[data-theme]:not([data-theme="classic"]) {
+	--bs-body-bg: var(--bg);
+	--bs-body-color: var(--fg);
+	--bs-card-bg: var(--panel);
+	--bs-link-color: var(--accent);
+	--bs-link-color-rgb: 255, 255, 255;
+	--bs-nav-link-color: var(--accent);
+	font-size: 1rem;
+}
+
+body.control[data-theme]:not([data-theme="classic"]) :is(.nav-link, .nounderline) {
+	color: var(--accent);
+}
+
+body.control[data-theme]:not([data-theme="classic"]) .card {
+	border-color: var(--accent);
+}
+
+body.control[data-theme]:not([data-theme="classic"]) .btn-outline-dark {
+	--bs-btn-color: var(--fg);
+	--bs-btn-border-color: var(--accent);
+	--bs-btn-hover-bg: var(--accent);
+	--bs-btn-hover-border-color: var(--accent);
+	--bs-btn-hover-color: var(--bg);
+}
